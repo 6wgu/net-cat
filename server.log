@@ -1,0 +1,12 @@
+2025/11/06 17:14:49 listening on :2525
+2025/11/06 17:14:49 client joined: Yenlik
+2025/11/06 17:14:49 broadcast: [2025-11-06 17:14:49][Yenlik]:[hello from Yenlik]
+2025/11/06 17:14:49 client left: Yenlik
+2025/11/06 17:14:49 broadcast: [2025-11-06 17:14:49][server]:[Yenlik joined the chat]
+2025/11/06 17:14:49 broadcast: [2025-11-06 17:14:49][server]:[Yenlik left the chat]
+2025/11/06 17:14:49 recovered in sendHistory: send on closed channel
+2025/11/06 17:14:50 client joined: Lee
+2025/11/06 17:14:50 broadcast: [2025-11-06 17:14:50][Lee]:[hi everyone]
+2025/11/06 17:14:50 client left: Lee
+2025/11/06 17:14:50 broadcast: [2025-11-06 17:14:50][server]:[Lee joined the chat]
+2025/11/06 17:14:50 broadcast: [2025-11-06 17:14:50][server]:[Lee left the chat]
