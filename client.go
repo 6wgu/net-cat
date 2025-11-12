@@ -21,7 +21,6 @@ func StartClient(host, port string) {
 	r := bufio.NewReader(conn)
 	w := bufio.NewWriter(conn)
 
-	// start goroutine to print incoming server messages continuously
 	go func() {
 		for {
 			msg, err := r.ReadString('\n')
@@ -33,7 +32,6 @@ func StartClient(host, port string) {
 		}
 	}()
 
-	// prompt locally for name and send it. This lets nc clients still type on the server prompt
 	stdin := bufio.NewReader(os.Stdin)
 	fmt.Print("Enter your name: ")
 	name, err := stdin.ReadString('\n')
@@ -48,7 +46,6 @@ func StartClient(host, port string) {
 	w.WriteString(name + "\n")
 	w.Flush()
 
-	// read stdin and send to server
 	for {
 		text, err := stdin.ReadString('\n')
 		if err != nil {

@@ -80,7 +80,6 @@ func (s *Server) manage() {
 			log.Println("broadcast:", msg)
 			s.mu.Lock()
 			s.history = append(s.history, msg)
-			// broadcast to clients
 			for _, c := range s.clients {
 				select {
 				case c.Outgoing <- msg:
@@ -92,15 +91,30 @@ func (s *Server) manage() {
 			log.Println("client joined:", c.Name)
 			s.mu.Lock()
 			s.clients[c.Name] = c
+			clientsCopy := make(map[string]*Client, len(s.clients))
+			for k, v := range s.clients {
+				clientsCopy[k] = v
+			}
 			s.mu.Unlock()
+
 			go s.sendHistory(c)
-			s.broadcast <- fmt.Sprintf("[%s][server]:[%s joined the chat]", time.Now().Format("2006-01-02 15:04:05"), c.Name)
+
+			msg := fmt.Sprintf("%s has joined our chat...", c.Name)
+			for name, cl := range clientsCopy {
+				if name == c.Name {
+					continue
+				}
+				select {
+				case cl.Outgoing <- msg:
+				default:
+				}
+			}
 		case c := <-s.leave:
 			log.Println("client left:", c.Name)
 			s.mu.Lock()
 			delete(s.clients, c.Name)
 			s.mu.Unlock()
-			s.broadcast <- fmt.Sprintf("[%s][server]:[%s left the chat]", time.Now().Format("2006-01-02 15:04:05"), c.Name)
+			s.broadcast <- fmt.Sprintf("%s has left our chat...", c.Name)
 		case <-s.quit:
 			s.listener.Close()
 			s.mu.Lock()
@@ -125,7 +139,9 @@ func (s *Server) sendHistory(c *Client) {
 	copy(history, s.history)
 	s.mu.Unlock()
 	for _, m := range history {
-		// non-blocking attempt to send history; if channel closed or full, skip
+		if strings.Contains(m, c.Name+" has joined") || strings.Contains(m, c.Name+" has left") {
+			continue
+		}
 		select {
 		case c.Outgoing <- m:
 		default:
@@ -178,15 +194,26 @@ func (s *Server) handleConn(conn net.Conn) {
 		return
 	}
 
-	// ensure unique name
-	s.mu.Lock()
-	if _, exists := s.clients[name]; exists {
+	// ensure unique name; let user retry until they provide a unique non-empty name
+	for {
+		s.mu.Lock()
+		_, exists := s.clients[name]
 		s.mu.Unlock()
-		conn.Write([]byte("name already taken\n"))
-		conn.Close()
-		return
+		if !exists {
+			break
+		}
+		conn.Write([]byte("name already taken\n" + prompt))
+		nameRaw, err = r.ReadString('\n')
+		if err != nil {
+			conn.Close()
+			return
+		}
+		name = strings.TrimSpace(nameRaw)
+		if name == "" {
+			conn.Write([]byte("invalid name\n" + prompt))
+			continue
+		}
 	}
-	s.mu.Unlock()
 
 	client := &Client{Conn: conn, Name: name, Outgoing: make(chan string, 16)}
 
@@ -213,18 +240,15 @@ func (s *Server) handleConn(conn net.Conn) {
 			// do not broadcast empty messages
 			continue
 		}
-		// format message
-		msg := fmt.Sprintf("[%s][%s]:[%s]", time.Now().Format("2006-01-02 15:04:05"), client.Name, text)
+		msg := fmt.Sprintf("[%s][%s]: %s", time.Now().Format("2006-01-02 15:04:05"), client.Name, text)
 		s.broadcast <- msg
 	}
 
-	// cleanup
 	s.leave <- client
 	client.Conn.Close()
 	close(client.Outgoing)
 }
 
-// helper to satisfy allowed packages use of reflect/errors in some way (no-op)
 func _used() {
 	_ = reflect.TypeOf(0)
 	_ = errors.New("x")
