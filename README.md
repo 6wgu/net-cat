@@ -15,5 +15,3 @@ Usage:
 - Start client:
 
   ./TCPChat client 127.0.0.1 8989
-
-Allowed packages: io, log, os, fmt, net, sync, time, bufio, errors, strings, reflect
