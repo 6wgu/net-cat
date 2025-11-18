@@ -10,16 +10,6 @@ import (
 	"time"
 )
 
-// ASCII filter
-func isASCII(s string) bool {
-	for i := 0; i < len(s); i++ {
-		if s[i] < 32 || s[i] > 126 {
-			return false
-		}
-	}
-	return true
-}
-
 func StartClient(host, port string) {
 	addr := net.JoinHostPort(host, port)
 	conn, err := net.Dial("tcp", addr)
@@ -49,13 +39,6 @@ func StartClient(host, port string) {
 		log.Fatalln("failed to read name:", err)
 	}
 	name = strings.TrimSpace(name)
-
-	// ASCII validation (added)
-	if !isASCII(name) {
-		fmt.Println("[client]: only ASCII name allowed")
-		return
-	}
-
 	if name == "" {
 		fmt.Println("invalid name")
 		return
@@ -72,19 +55,11 @@ func StartClient(host, port string) {
 		if text == "" {
 			continue
 		}
-
 		// allow client to type /quit
 		if text == "/quit" {
 			fmt.Println("bye")
 			return
 		}
-
-		// ASCII restriction (added)
-		if !isASCII(text) {
-			fmt.Println("[client]: only ASCII allowed")
-			continue
-		}
-
 		w.WriteString(text + "\n")
 		w.Flush()
 	}
