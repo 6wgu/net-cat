@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// ASCII filter (added)
+// ASCII filter
 func isASCII(s string) bool {
 	for i := 0; i < len(s); i++ {
 		if s[i] < 32 || s[i] > 126 {

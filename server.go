@@ -31,8 +31,8 @@ type Server struct {
 	quit      chan struct{}
 }
 
-// ASCII filter (added)
-func isASCII(s string) bool {
+// renamed one to avoid conflict with client version
+func isASCIIMessage(s string) bool {
 	for i := 0; i < len(s); i++ {
 		if s[i] < 32 || s[i] > 126 {
 			return false
@@ -46,7 +46,6 @@ func StartServer(port string) {
 		Addr:    ":" + port,
 		clients: make(map[string]*Client),
 		history: make([]string, 0),
-		// make broadcast buffered so manage goroutine can enqueue messages
 		broadcast: make(chan string, 32),
 		join:      make(chan *Client),
 		leave:     make(chan *Client),
@@ -170,26 +169,7 @@ func (s *Server) handleConn(conn net.Conn) {
 
 	r := bufio.NewReader(conn)
 
-	banner := "Welcome to TCP-Chat!\n"
-	banner += "         _nnnn_\n"
-	banner += "        dGGGGMMb\n"
-	banner += "       @p~qp~~qMb\n"
-	banner += "       M|@||@) M|\n"
-	banner += "       @,----.JM|\n"
-	banner += "      JS^\\__/  qKL\n"
-	banner += "     dZP        qKRb\n"
-	banner += "    dZP          qKKb\n"
-	banner += "   fZP            SMMb\n"
-	banner += "   HZM            MMMM\n"
-	banner += "   FqM            MMMM\n"
-	banner += " __| \".        |\\dS\"qML\n"
-	banner += " |    `.       | `' \\Zq\n"
-	banner += "_)      \\.___.,|     .'\n"
-	banner += "\\____   )MMMMMP|   .'\n"
-	banner += "     `-'       `--'\n"
-
-	prompt := "[ENTER YOUR NAME]: "
-	conn.Write([]byte(banner + prompt))
+	conn.Write([]byte("Enter your name: "))
 	nameRaw, err := r.ReadString('\n')
 	if err != nil {
 		conn.Close()
@@ -202,8 +182,8 @@ func (s *Server) handleConn(conn net.Conn) {
 		return
 	}
 
-	// ASCII validation for name (added)
-	if !isASCII(name) {
+	// ASCII validation (updated name)
+	if !isASCIIMessage(name) {
 		conn.Write([]byte("[server]: only ASCII names allowed\n"))
 		conn.Close()
 		return
@@ -216,17 +196,16 @@ func (s *Server) handleConn(conn net.Conn) {
 		if !exists {
 			break
 		}
-		conn.Write([]byte("name already taken\n" + prompt))
+		conn.Write([]byte("name already taken\nEnter your name: "))
 		nameRaw, err = r.ReadString('\n')
 		if err != nil {
 			conn.Close()
 			return
 		}
 		name = strings.TrimSpace(nameRaw)
-
-		// check ASCII again
-		if !isASCII(name) {
-			conn.Write([]byte("[server]: only ASCII names allowed\n" + prompt))
+		
+		if !isASCIIMessage(name) {
+			conn.Write([]byte("[server]: only ASCII names allowed\nEnter your name: "))
 			continue
 		}
 	}
@@ -253,8 +232,8 @@ func (s *Server) handleConn(conn net.Conn) {
 			continue
 		}
 
-		// ASCII restriction (added)
-		if !isASCII(text) {
+		// ASCII validation for messages
+		if !isASCIIMessage(text) {
 			client.Outgoing <- "[server]: only ASCII messages allowed"
 			continue
 		}
