@@ -31,6 +31,16 @@ type Server struct {
 	quit      chan struct{}
 }
 
+// ASCII filter (added)
+func isASCII(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < 32 || s[i] > 126 {
+			return false
+		}
+	}
+	return true
+}
+
 func StartServer(port string) {
 	s := &Server{
 		Addr:    ":" + port,
@@ -128,7 +138,6 @@ func (s *Server) manage() {
 }
 
 func (s *Server) sendHistory(c *Client) {
-	// protect against the client.Outgoing being closed while we're sending history
 	defer func() {
 		if r := recover(); r != nil {
 			log.Println("recovered in sendHistory:", r)
@@ -150,7 +159,6 @@ func (s *Server) sendHistory(c *Client) {
 }
 
 func (s *Server) handleConn(conn net.Conn) {
-	// control max clients
 	s.mu.Lock()
 	if len(s.clients) >= 10 {
 		s.mu.Unlock()
@@ -161,7 +169,7 @@ func (s *Server) handleConn(conn net.Conn) {
 	s.mu.Unlock()
 
 	r := bufio.NewReader(conn)
-	// send welcome banner and linux ASCII art, then prompt for name (no newline so nc users can type on same line)
+
 	banner := "Welcome to TCP-Chat!\n"
 	banner += "         _nnnn_\n"
 	banner += "        dGGGGMMb\n"
@@ -179,7 +187,7 @@ func (s *Server) handleConn(conn net.Conn) {
 	banner += "_)      \\.___.,|     .'\n"
 	banner += "\\____   )MMMMMP|   .'\n"
 	banner += "     `-'       `--'\n"
-	// prompt without newline so nc clients can type the name on same line
+
 	prompt := "[ENTER YOUR NAME]: "
 	conn.Write([]byte(banner + prompt))
 	nameRaw, err := r.ReadString('\n')
@@ -194,7 +202,13 @@ func (s *Server) handleConn(conn net.Conn) {
 		return
 	}
 
-	// ensure unique name; let user retry until they provide a unique non-empty name
+	// ASCII validation for name (added)
+	if !isASCII(name) {
+		conn.Write([]byte("[server]: only ASCII names allowed\n"))
+		conn.Close()
+		return
+	}
+
 	for {
 		s.mu.Lock()
 		_, exists := s.clients[name]
@@ -209,18 +223,18 @@ func (s *Server) handleConn(conn net.Conn) {
 			return
 		}
 		name = strings.TrimSpace(nameRaw)
-		if name == "" {
-			conn.Write([]byte("invalid name\n" + prompt))
+
+		// check ASCII again
+		if !isASCII(name) {
+			conn.Write([]byte("[server]: only ASCII names allowed\n" + prompt))
 			continue
 		}
 	}
 
 	client := &Client{Conn: conn, Name: name, Outgoing: make(chan string, 16)}
 
-	// register
 	s.join <- client
 
-	// start write pump
 	go func() {
 		w := bufio.NewWriter(conn)
 		for msg := range client.Outgoing {
@@ -229,7 +243,6 @@ func (s *Server) handleConn(conn net.Conn) {
 		}
 	}()
 
-	// read loop
 	for {
 		line, err := r.ReadString('\n')
 		if err != nil {
@@ -237,9 +250,15 @@ func (s *Server) handleConn(conn net.Conn) {
 		}
 		text := strings.TrimSpace(line)
 		if text == "" {
-			// do not broadcast empty messages
 			continue
 		}
+
+		// ASCII restriction (added)
+		if !isASCII(text) {
+			client.Outgoing <- "[server]: only ASCII messages allowed"
+			continue
+		}
+
 		msg := fmt.Sprintf("[%s][%s]: %s", time.Now().Format("2006-01-02 15:04:05"), client.Name, text)
 		s.broadcast <- msg
 	}

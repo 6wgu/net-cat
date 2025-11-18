@@ -7,10 +7,10 @@ import (
 )
 
 func usage() {
-	fmt.Println("[USAGE]: ./TCPChat                # start server on default port 8989")
-	fmt.Println("[USAGE]: ./TCPChat $port           # start server on given port")
-	fmt.Println("[USAGE]: ./TCPChat server $port    # explicit server mode")
-	fmt.Println("[USAGE]: ./TCPChat client $host $port # explicit client mode")
+	fmt.Println("[USAGE]: ./TCPChat                		# start server on default port 8989")
+	fmt.Println("[USAGE]: ./TCPChat $port           	# start server on given port")
+	fmt.Println("[USAGE]: ./TCPChat server $port    	# explicit server mode")
+	fmt.Println("[USAGE]: ./TCPChat client $host $port 	# explicit client mode")
 }
 
 func isNumeric(s string) bool {
