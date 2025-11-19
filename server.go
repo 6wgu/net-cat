@@ -31,6 +31,16 @@ type Server struct {
 	quit      chan struct{}
 }
 
+// isASCII checks if all characters in the string are ASCII
+func isASCII(s string) bool {
+	for _, c := range s {
+		if c > 127 {
+			return false
+		}
+	}
+	return true
+}
+
 func StartServer(port string) {
 	s := &Server{
 		Addr:    ":" + port,
@@ -150,7 +160,7 @@ func (s *Server) sendHistory(c *Client) {
 }
 
 func (s *Server) handleConn(conn net.Conn) {
-	// control max clients
+	// control max clients to connect
 	s.mu.Lock()
 	if len(s.clients) >= 10 {
 		s.mu.Unlock()
@@ -240,6 +250,12 @@ func (s *Server) handleConn(conn net.Conn) {
 			// do not broadcast empty messages
 			continue
 		}
+		// checks if the message is only ASCIIs or not
+		if !isASCII(text) {
+			conn.Write([]byte("Error: Only ASCII characters are allowed!\n"))
+			continue
+		}
+
 		msg := fmt.Sprintf("[%s][%s]: %s", time.Now().Format("2006-01-02 15:04:05"), client.Name, text)
 		s.broadcast <- msg
 	}
