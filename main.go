@@ -1,3 +1,4 @@
+// main.go
 package main
 
 import (
@@ -19,13 +20,11 @@ func isNumeric(s string) bool {
 }
 
 func main() {
-
 	args := os.Args
 	if len(args) == 1 {
 		StartServer("8989")
 		return
 	}
-
 
 	if args[1] == "server" {
 		port := "8989"
