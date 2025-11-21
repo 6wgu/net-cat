@@ -1,4 +1,3 @@
-// client.go
 package main
 
 import (
@@ -22,7 +21,6 @@ func StartClient(host, port string) {
 	r := bufio.NewReader(conn)
 	w := bufio.NewWriter(conn)
 
-	// === الاستقبال بدون تكرار ===
 	go func() {
 		for {
 			msg, err := r.ReadString('\n')
@@ -33,8 +31,6 @@ func StartClient(host, port string) {
 
 			line := strings.TrimSpace(msg)
 
-			// تجاهل الرسائل التي تحتوي اسمك + النص اللي انت كتبته
-			// مثال: [time][you]: hello
 			if shouldSkip(line) {
 				continue
 			}
@@ -43,7 +39,6 @@ func StartClient(host, port string) {
 		}
 	}()
 
-	// === إرسال الاسم ===
 	stdin := bufio.NewReader(os.Stdin)
 	fmt.Print("Enter your name: ")
 	name, err := stdin.ReadString('\n')
@@ -58,10 +53,8 @@ func StartClient(host, port string) {
 	w.WriteString(name + "\n")
 	w.Flush()
 
-	// نخزن الاسم علشان نعرف رسائلنا
 	setMyName(name)
 
-	// === إرسال الرسائل ===
 	for {
 		text, err := stdin.ReadString('\n')
 		if err != nil {
@@ -77,11 +70,9 @@ func StartClient(host, port string) {
 			return
 		}
 
-		// نرسل الرسالة
 		w.WriteString(text + "\n")
 		w.Flush()
 
-		// نطبع فقط الهيدر
 		fmt.Printf("[%s][%s]:\n", time.Now().Format("2006-01-02 15:04:05"), name)
 
 		time.Sleep(20 * time.Millisecond)
@@ -95,8 +86,6 @@ func setMyName(n string) {
 }
 
 func shouldSkip(msg string) bool {
-	// يمنع طباعة:
-	// [time][myname]: رسالتي
 	if strings.Contains(msg, "]["+myName+"]") &&
 		strings.Contains(msg, ": ") {
 		return true
