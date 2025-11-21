@@ -1,10 +1,10 @@
-// main.go
 package main
 
 import (
 	"fmt"
 	"os"
 	"strconv"
+	"tcpchat/functions"
 )
 
 func usage() {
@@ -22,7 +22,7 @@ func isNumeric(s string) bool {
 func main() {
 	args := os.Args
 	if len(args) == 1 {
-		StartServer("8989")
+		functions.StartServer("8989")
 		return
 	}
 
@@ -31,7 +31,7 @@ func main() {
 		if len(args) >= 3 {
 			port = args[2]
 		}
-		StartServer(port)
+		functions.StartServer(port)
 		return
 	}
 	if args[1] == "client" {
@@ -41,13 +41,13 @@ func main() {
 		}
 		host := args[2]
 		port := args[3]
-		StartClient(host, port)
+		functions.StartClient(host, port)
 		return
 	}
 
 	if len(args) == 2 {
 		if isNumeric(args[1]) {
-			StartServer(args[1])
+			functions.StartServer(args[1])
 			return
 		}
 		usage()

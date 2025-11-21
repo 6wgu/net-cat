@@ -1,11 +1,10 @@
-package main
+package functions
 
 import (
 	"bufio"
 	"fmt"
 	"log"
 	"net"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -39,7 +38,6 @@ func StartServer(port string) {
 	}
 	if err := s.run(); err != nil {
 		log.Println("server error:", err)
-		os.Exit(1)
 	}
 }
 
@@ -76,14 +74,13 @@ func (s *Server) manage() {
 			s.clients[c.Name] = c
 			s.mu.Unlock()
 
-			// أرسل التاريخ القديم أولاً
+			// Send chat history first
 			go func() {
 				s.sendHistory(c)
-				// بعد إرسال التاريخ القديم، نرسل prompt للعميل
 				c.Outgoing <- PatternSending(c.Name)
 			}()
 
-			// إخطار باقي العملاء بالانضمام
+			// Notify other clients
 			joinMsg := fmt.Sprintf("\n%s has joined our chat...", c.Name)
 			s.mu.Lock()
 			for _, cl := range s.clients {
@@ -136,7 +133,7 @@ func (s *Server) sendHistory(c *Client) {
 			continue
 		}
 		select {
-		case c.Outgoing <- m + "\n": 
+		case c.Outgoing <- m + "\n":
 		default:
 		}
 	}
@@ -186,41 +183,45 @@ func (s *Server) handleConn(conn net.Conn) {
 		"\\____   )MMMMMP|   .'\n" +
 		"     `-'       `--'\n"
 
-	prompt := "[ENTER YOUR NAME]: "
-	conn.Write([]byte(banner + prompt))
+	conn.Write([]byte(banner))
 
-	nameRaw, err := r.ReadString('\n')
-	if err != nil {
-		conn.Close()
-		return
-	}
-	name := strings.TrimSpace(nameRaw)
-	if name == "" {
-		conn.Write([]byte("invalid name\n" + prompt))
-		return
-	}
+	prompt := "[ENTER YOUR NAME]: "
+	var client *Client
 
 	for {
-		s.mu.Lock()
-		_, exists := s.clients[name]
-		s.mu.Unlock()
-		if !exists {
-			break
-		}
-		conn.Write([]byte("name already taken\n" + prompt))
-		nameRaw, err = r.ReadString('\n')
+		conn.Write([]byte(prompt))
+		nameRaw, err := r.ReadString('\n')
 		if err != nil {
 			conn.Close()
 			return
 		}
-		name = strings.TrimSpace(nameRaw)
-		if name == "" {
-			conn.Write([]byte("invalid name\n" + prompt))
-		}
-	}
+		name := strings.TrimSpace(nameRaw)
 
-	client := &Client{Conn: conn, Name: name, Outgoing: make(chan string, 16)}
-	s.join <- client
+		// empty check
+		if name == "" {
+			conn.Write([]byte("invalid name\n"))
+			continue
+		}
+
+		// ASCII-only check
+		if !IsASCII(name) {
+			conn.Write([]byte("[server]: Only ASCII allowed\n"))
+			continue
+		}
+
+		// name already taken
+		s.mu.Lock()
+		_, exists := s.clients[name]
+		s.mu.Unlock()
+		if exists {
+			conn.Write([]byte("name already taken\n"))
+			continue
+		}
+
+		client = &Client{Conn: conn, Name: name, Outgoing: make(chan string, 16)}
+		s.join <- client
+		break
+	}
 
 	// start write pump
 	go func(c *Client) {
@@ -238,15 +239,20 @@ func (s *Server) handleConn(conn net.Conn) {
 			break
 		}
 		text := strings.TrimSpace(line)
+
 		if text == "" {
 			client.Outgoing <- PatternSending(client.Name)
 			continue
 		}
 
+		// reject non-ASCII messages
+		if !IsASCII(text) {
+			client.Outgoing <- "[server]: Only ASCII allowed\n" + PatternSending(client.Name)
+			continue
+		}
+
 		msg := fmt.Sprintf("[%s][%s]: %s", time.Now().Format("2006-01-02 15:04:05"), client.Name, text)
-
 		s.broadcastMessage(msg, client)
-
 		client.Outgoing <- PatternSending(client.Name)
 	}
 
@@ -258,3 +264,4 @@ func (s *Server) handleConn(conn net.Conn) {
 func PatternSending(clientName string) string {
 	return fmt.Sprintf("[%s][%s]: ", time.Now().Format("2006-01-02 15:04:05"), clientName)
 }
+

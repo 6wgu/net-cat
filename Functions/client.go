@@ -1,4 +1,4 @@
-package main
+package functions
 
 import (
 	"bufio"
@@ -28,23 +28,17 @@ func StartClient(host, port string) {
 				log.Println("connection closed")
 				os.Exit(0)
 			}
-
 			line := strings.TrimSpace(msg)
-
-			if shouldSkip(line) {
+			if ShouldSkip(line) {
 				continue
 			}
-
 			fmt.Println(line)
 		}
 	}()
 
 	stdin := bufio.NewReader(os.Stdin)
 	fmt.Print("Enter your name: ")
-	name, err := stdin.ReadString('\n')
-	if err != nil {
-		log.Fatalln("failed to read name:", err)
-	}
+	name, _ := stdin.ReadString('\n')
 	name = strings.TrimSpace(name)
 	if name == "" {
 		fmt.Println("invalid name")
@@ -52,8 +46,7 @@ func StartClient(host, port string) {
 	}
 	w.WriteString(name + "\n")
 	w.Flush()
-
-	setMyName(name)
+	SetMyName(name)
 
 	for {
 		text, err := stdin.ReadString('\n')
@@ -61,7 +54,6 @@ func StartClient(host, port string) {
 			break
 		}
 		text = strings.TrimSpace(text)
-
 		if text == "" {
 			continue
 		}
@@ -69,26 +61,13 @@ func StartClient(host, port string) {
 			fmt.Println("bye")
 			return
 		}
-
+		if !IsASCII(text) {
+			fmt.Println("[client]: Only ASCII allowed")
+			continue
+		}
 		w.WriteString(text + "\n")
 		w.Flush()
-
 		fmt.Printf("[%s][%s]:\n", time.Now().Format("2006-01-02 15:04:05"), name)
-
 		time.Sleep(20 * time.Millisecond)
 	}
-}
-
-var myName string
-
-func setMyName(n string) {
-	myName = n
-}
-
-func shouldSkip(msg string) bool {
-	if strings.Contains(msg, "]["+myName+"]") &&
-		strings.Contains(msg, ": ") {
-		return true
-	}
-	return false
 }
