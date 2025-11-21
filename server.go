@@ -23,22 +23,19 @@ type Server struct {
 	clients   map[string]*Client
 	mu        sync.Mutex
 	history   []string
-	broadcast chan string
 	join      chan *Client
 	leave     chan *Client
 	quit      chan struct{}
 }
 
-
 func StartServer(port string) {
 	s := &Server{
-		Addr:      ":" + port,
-		clients:   make(map[string]*Client),
-		history:   make([]string, 0),
-		broadcast: make(chan string, 32),
-		join:      make(chan *Client),
-		leave:     make(chan *Client),
-		quit:      make(chan struct{}),
+		Addr:    ":" + port,
+		clients: make(map[string]*Client),
+		history: make([]string, 0),
+		join:    make(chan *Client),
+		leave:   make(chan *Client),
+		quit:    make(chan struct{}),
 	}
 	if err := s.run(); err != nil {
 		log.Println("server error:", err)
@@ -74,29 +71,23 @@ func (s *Server) run() error {
 func (s *Server) manage() {
 	for {
 		select {
-		case msg := <-s.broadcast:
-			s.mu.Lock()
-			s.history = append(s.history, msg)
-			for _, c := range s.clients {
-				// Append client's prompt after every received message
-				outMsg := msg + "\n" + PatternSending(c.Name)
-				select {
-				case c.Outgoing <- outMsg:
-				default:
-				}
-			}
-			s.mu.Unlock()
 		case c := <-s.join:
 			s.mu.Lock()
 			s.clients[c.Name] = c
 			s.mu.Unlock()
 
-			go s.sendHistory(c)
+			// أرسل التاريخ القديم أولاً
+			go func() {
+				s.sendHistory(c)
+				// بعد إرسال التاريخ القديم، نرسل prompt للعميل
+				c.Outgoing <- PatternSending(c.Name)
+			}()
 
-			joinMsg := fmt.Sprintf("\n"+ "%s has joined our chat...", c.Name)
+			// إخطار باقي العملاء بالانضمام
+			joinMsg := fmt.Sprintf("\n%s has joined our chat...", c.Name)
 			s.mu.Lock()
 			for _, cl := range s.clients {
-				if cl.Name != c.Name {
+				if cl != c {
 					outMsg := joinMsg + "\n" + PatternSending(cl.Name)
 					select {
 					case cl.Outgoing <- outMsg:
@@ -111,7 +102,7 @@ func (s *Server) manage() {
 			delete(s.clients, c.Name)
 			s.mu.Unlock()
 
-			leaveMsg := fmt.Sprintf( "\n" + "%s has left our chat...", c.Name)
+			leaveMsg := fmt.Sprintf("\n%s has left our chat...", c.Name)
 			s.mu.Lock()
 			for _, cl := range s.clients {
 				outMsg := leaveMsg + "\n" + PatternSending(cl.Name)
@@ -144,12 +135,26 @@ func (s *Server) sendHistory(c *Client) {
 		if strings.Contains(m, c.Name+" has joined") || strings.Contains(m, c.Name+" has left") {
 			continue
 		}
-		outMsg := m + "\n" + PatternSending(c.Name)
 		select {
-		case c.Outgoing <- outMsg:
+		case c.Outgoing <- m + "\n": 
 		default:
 		}
 	}
+}
+
+func (s *Server) broadcastMessage(msg string, sender *Client) {
+	s.mu.Lock()
+	s.history = append(s.history, msg)
+	for _, client := range s.clients {
+		if client != sender {
+			outMsg := "\n" + msg + "\n" + PatternSending(client.Name)
+			select {
+			case client.Outgoing <- outMsg:
+			default:
+			}
+		}
+	}
+	s.mu.Unlock()
 }
 
 func (s *Server) handleConn(conn net.Conn) {
@@ -226,9 +231,6 @@ func (s *Server) handleConn(conn net.Conn) {
 		}
 	}(client)
 
-	// send initial prompt
-	client.Outgoing <- PatternSending(client.Name)
-
 	// read loop
 	for {
 		line, err := r.ReadString('\n')
@@ -240,23 +242,11 @@ func (s *Server) handleConn(conn net.Conn) {
 			client.Outgoing <- PatternSending(client.Name)
 			continue
 		}
-		
 
 		msg := fmt.Sprintf("[%s][%s]: %s", time.Now().Format("2006-01-02 15:04:05"), client.Name, text)
-		// broadcast to everyone else
-		s.mu.Lock()
-		for _, c := range s.clients {
-			if c.Name != client.Name {
-				outMsg := "\n"+ msg + "\n" + PatternSending(c.Name)
-				select {
-				case c.Outgoing <- outMsg:
-				default:
-				}
-			}
-		}
-		s.mu.Unlock()
 
-		// client sees only prompt
+		s.broadcastMessage(msg, client)
+
 		client.Outgoing <- PatternSending(client.Name)
 	}
 
