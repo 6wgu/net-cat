@@ -17,14 +17,14 @@ type Client struct {
 }
 
 type Server struct {
-	Addr      string
-	listener  net.Listener
-	clients   map[string]*Client
-	mu        sync.Mutex
-	history   []string
-	join      chan *Client
-	leave     chan *Client
-	quit      chan struct{}
+	Addr     string
+	listener net.Listener
+	clients  map[string]*Client
+	mu       sync.Mutex
+	history  []string
+	join     chan *Client
+	leave    chan *Client
+	quit     chan struct{}
 }
 
 func StartServer(port string) {
@@ -73,6 +73,7 @@ func (s *Server) manage() {
 			s.mu.Lock()
 			s.clients[c.Name] = c
 			s.mu.Unlock()
+			fmt.Println(time.Now().Format("2006-01-02 15:04:05"), "-", c.Name, "joined chat") // log to server console (join)
 
 			// Send chat history first
 			go func() {
@@ -98,6 +99,8 @@ func (s *Server) manage() {
 			s.mu.Lock()
 			delete(s.clients, c.Name)
 			s.mu.Unlock()
+
+			fmt.Println(time.Now().Format("2006-01-02 15:04:05"), "-", c.Name, "left chat") // log to server console (leave)
 
 			leaveMsg := fmt.Sprintf("\n%s has left our chat...", c.Name)
 			s.mu.Lock()
@@ -142,6 +145,7 @@ func (s *Server) sendHistory(c *Client) {
 func (s *Server) broadcastMessage(msg string, sender *Client) {
 	s.mu.Lock()
 	s.history = append(s.history, msg)
+	fmt.Println(msg) // log to server console (Message)
 	for _, client := range s.clients {
 		if client != sender {
 			outMsg := "\n" + msg + "\n" + PatternSending(client.Name)
@@ -264,4 +268,3 @@ func (s *Server) handleConn(conn net.Conn) {
 func PatternSending(clientName string) string {
 	return fmt.Sprintf("[%s][%s]: ", time.Now().Format("2006-01-02 15:04:05"), clientName)
 }
-

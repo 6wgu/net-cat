@@ -62,7 +62,7 @@ func StartClient(host, port string) {
 			return
 		}
 		if !IsASCII(text) {
-			fmt.Println("[client]: Only ASCII allowed")
+			fmt.Println("[client]: Only ASCII characters are allowed!")
 			continue
 		}
 		w.WriteString(text + "\n")

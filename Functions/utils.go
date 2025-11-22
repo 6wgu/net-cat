@@ -1,7 +1,6 @@
 package functions
 
 import "strings"
-import "fmt"
 
 var myName string
 
@@ -19,12 +18,10 @@ func ShouldSkip(msg string) bool {
 
 func IsASCII(s string) bool {
 	for _, r := range s {
-    fmt.Printf("%q -> %d\n", r, r)
-    if r > 127 {
-        return false
-    }
-}
+		//fmt.Printf("%q -> %d\n", r, r) used for debugging bro :)
+		if r > 127 {
+			return false
+		}
+	}
 	return true
 }
-
-
