@@ -40,13 +40,13 @@ Supports:
 ```
 ---
 
-## Example 
-# Server
+# Example 
+## Server
 ```sh
 $ ./TCPChat
 listening on :8989
 ```
-# Client
+## Client
 ```sh
 listening on :8989
 2025-11-22 14:32:11 - John joined
