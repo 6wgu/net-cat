@@ -28,6 +28,7 @@ Supports:
 ---
 
 ## Project Structure
+```console
 -NET-CAT/
 - │
 - ├── main.go
@@ -37,6 +38,7 @@ Supports:
 -    ├── client.go
 -    ├── server.go
 -    └── utils.go
+```
 ---
 
 ## Example 
