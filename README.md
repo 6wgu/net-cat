@@ -30,7 +30,6 @@ Supports:
 ## Project Structure
 ```console
 -NET-CAT/
-- │
 - ├── main.go
 - ├── go.mod
 - ├── README.md
