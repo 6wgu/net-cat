@@ -10,6 +10,8 @@ import (
 	"time"
 )
 
+
+
 type Client struct {
 	Conn     net.Conn
 	Name     string
@@ -178,7 +180,24 @@ func (s *Server) handleConn(conn net.Conn) {
 	s.mu.Unlock()
 
 	r := bufio.NewReader(conn)
-	banner := "Welcome to TCP-Chat!\n"
+	banner := "Welcome to TCP-Chat!\n" +
+		"         nnnn\n" +
+		"        dGGGGMMb\n" +
+		"       @p~qp~~qMb\n" +
+		"       M|@||@) M|\n" +
+		"       @,----.JM|\n" +
+		"      JS^\\__/  qKL\n" +
+		"     dZP        qKRb\n" +
+		"    dZP          qKKb\n" +
+		"   fZP            SMMb\n" +
+		"   HZM            MMMM\n" +
+		"   FqM            MMMM\n" +
+		" __| \".        |\\dS\"qML\n" +
+		" |    `.       | `' \\Zq\n" +
+		")      \\.__.,|     .'\n" +
+		"\\__   )MMMMMP|   .'\n" +
+		"     `-'       `--'\n"
+
 	conn.Write([]byte(banner))
 
 	prompt := "[ENTER YOUR NAME]: "
