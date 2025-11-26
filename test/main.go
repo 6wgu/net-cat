@@ -25,4 +25,5 @@ func main() {
         }(i)
     }
     wg.Wait()
+	fmt.Println("All clients have finished.")
 }
