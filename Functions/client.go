@@ -14,7 +14,7 @@ func StartClient(host, port string) {
 	addr := net.JoinHostPort(host, port)
 	conn, err := net.Dial("tcp", addr)
 	if err != nil {
-		log.Fatalln("failed to connect:", err)
+		log.Fatalln("Failed to connect:", err)
 	}
 	defer conn.Close()
 
@@ -41,7 +41,7 @@ func StartClient(host, port string) {
 	name, _ := stdin.ReadString('\n')
 	name = strings.TrimSpace(name)
 	if name == "" {
-		fmt.Println("invalid name")
+		fmt.Println("Invalid name")
 		return
 	}
 	w.WriteString(name + "\n")

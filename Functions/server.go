@@ -194,7 +194,7 @@ func (s *Server) handleConn(conn net.Conn) {
 		name := strings.TrimSpace(nameRaw)
 
 		if name == "" {
-			conn.Write([]byte("invalid name\n"))
+			conn.Write([]byte("Invalid name\n"))
 			continue
 		}
 		if !IsASCII(name) {
@@ -205,7 +205,7 @@ func (s *Server) handleConn(conn net.Conn) {
 		_, exists := s.clients[name]
 		s.mu.Unlock()
 		if exists {
-			conn.Write([]byte("name already taken\n"))
+			conn.Write([]byte("Name already taken\n"))
 			continue
 		}
 
