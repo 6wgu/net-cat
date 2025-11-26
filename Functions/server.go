@@ -83,10 +83,10 @@ func (s *Server) manage() {
 			fmt.Println(time.Now().Format("2006-01-02 15:04:05"), "-", c.Name, "joined chat")
 
 			// send history + prompt to the new client
-			
-				s.sendHistory(c)
-				c.Outgoing <- PatternSending(c.Name)
-			
+			go func(cl *Client) {
+				s.sendHistory(cl)
+				cl.Outgoing <- PatternSending(cl.Name)
+			}(c)
 
 			// notify others
 			joinMsg := fmt.Sprintf("\n%s has joined our chat...", c.Name)
