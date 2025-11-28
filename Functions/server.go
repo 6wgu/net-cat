@@ -10,8 +10,6 @@ import (
 	"time"
 )
 
-
-
 type Client struct {
 	Conn     net.Conn
 	Name     string
@@ -23,9 +21,10 @@ type Server struct {
 	Addr     string
 	listener net.Listener
 
-	mu      sync.Mutex
-	clients map[string]*Client
-	history []string
+	mu          sync.Mutex
+	clients     map[string]*Client
+	history     []string
+	connections int // <-- ADDED
 
 	join  chan *Client
 	leave chan *Client
@@ -67,6 +66,19 @@ func (s *Server) run() error {
 				continue
 			}
 		}
+
+		// ---- EDIT ADDED HERE ----
+		s.mu.Lock()
+		if s.connections >= 10 {
+			s.mu.Unlock()
+			conn.Write([]byte("[server]: max connections reached\n"))
+			conn.Close()
+			continue
+		}
+		s.connections++
+		s.mu.Unlock()
+		// -------------------------
+
 		go s.handleConn(conn)
 	}
 }
@@ -170,6 +182,15 @@ func (s *Server) broadcastMessage(msg string, sender *Client) {
 }
 
 func (s *Server) handleConn(conn net.Conn) {
+
+	// ---- EDIT ADDED HERE ----
+	defer func() {
+		s.mu.Lock()
+		s.connections--
+		s.mu.Unlock()
+	}()
+	// -------------------------
+
 	s.mu.Lock()
 	if len(s.clients) >= 10 {
 		s.mu.Unlock()
